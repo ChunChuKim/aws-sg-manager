@@ -1,0 +1,94 @@
+# 운영 환경 설정
+spring:
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://mongodb:27017/sgmanager}
+      auto-index-creation: true
+
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+          connectiontimeout: 5000
+          timeout: 3000
+          writetimeout: 5000
+
+# AWS 설정 - 운영 환경 (IAM Role 사용)
+aws:
+  region: ${AWS_REGION:us-east-1}
+  auth:
+    use-instance-profile: true  # EC2 Instance Profile 사용
+    profile-name: ""
+
+# JWT 설정 - 운영 환경
+app:
+  jwt:
+    secret: ${JWT_SECRET}  # 환경변수에서 필수로 가져옴
+    expiration: 7200000  # 2시간 (밀리초)
+    refresh-expiration: 604800000  # 7일
+  base-url: ${APP_BASE_URL:https://sg-manager.example.com}
+
+# CORS 설정 - 운영 환경 (특정 도메인만 허용)
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:https://sg-manager.example.com}
+  allowed-methods: GET,POST,PUT,DELETE,PATCH,OPTIONS
+  allowed-headers: Authorization,Content-Type,X-Requested-With
+  exposed-headers: Authorization,Content-Type
+  allow-credentials: true
+  max-age: 3600
+
+# 알림 설정
+notification:
+  slack:
+    webhook: ${SLACK_WEBHOOK_URL:}
+  email:
+    from: ${NOTIFICATION_EMAIL_FROM:noreply@sgmanager.com}
+    admin: ${ADMIN_EMAIL:admin@sgmanager.com}
+
+# 로깅 설정 - 운영 환경 (최소 로그)
+logging:
+  level:
+    root: INFO
+    com.aws.sgmanager: INFO
+    org.springframework.security: WARN
+    org.springframework.web: WARN
+    software.amazon.awssdk: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: /var/log/sgmanager/application.log
+    max-size: 10MB
+    max-history: 30
+
+# 액추에이터 설정 - 운영 환경 (최소 노출)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    tags:
+      application: ${spring.application.name}
+      environment: production
+
+# 보안 설정 강화
+server:
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false

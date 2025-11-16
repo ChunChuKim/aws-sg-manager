@@ -1,6 +1,8 @@
 package com.aws.sgmanager.security;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -19,16 +21,43 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.time.Duration;
 import java.util.Arrays;
+import java.util.List;
 
+/**
+ * Spring Security 설정
+ * - CORS: 환경변수 기반으로 허용 오리진 관리
+ * - JWT: Stateless 인증
+ * - CSRF: REST API이므로 비활성화
+ */
+@Slf4j
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity(prePostEnabled = true)
 @RequiredArgsConstructor
 public class WebSecurityConfig {
-    
+
     private final UserDetailsService userDetailsService;
     private final AuthEntryPointJwt unauthorizedHandler;
+
+    @Value("${cors.allowed-origins:http://localhost:3000,http://localhost:3001}")
+    private String[] allowedOrigins;
+
+    @Value("${cors.allowed-methods:GET,POST,PUT,DELETE,PATCH,OPTIONS}")
+    private String[] allowedMethods;
+
+    @Value("${cors.allowed-headers:*}")
+    private String[] allowedHeaders;
+
+    @Value("${cors.exposed-headers:Authorization,Content-Type}")
+    private String[] exposedHeaders;
+
+    @Value("${cors.allow-credentials:true}")
+    private boolean allowCredentials;
+
+    @Value("${cors.max-age:3600}")
+    private long maxAge;
     
     @Bean
     public AuthTokenFilter authenticationJwtTokenFilter() {
@@ -73,17 +102,44 @@ public class WebSecurityConfig {
         return http.build();
     }
     
+    /**
+     * CORS 설정
+     * - 환경변수로 허용 오리진 관리 (보안 강화)
+     * - 운영 환경에서는 특정 도메인만 허용
+     */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOriginPatterns(Arrays.asList("*"));
-        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(Arrays.asList("*"));
-        configuration.setAllowCredentials(true);
-        
+
+        // 허용할 오리진 설정 (환경변수 기반)
+        configuration.setAllowedOrigins(Arrays.asList(allowedOrigins));
+
+        // 허용할 HTTP 메서드
+        configuration.setAllowedMethods(Arrays.asList(allowedMethods));
+
+        // 허용할 헤더
+        if (allowedHeaders.length == 1 && "*".equals(allowedHeaders[0])) {
+            configuration.setAllowedHeaders(List.of("*"));
+        } else {
+            configuration.setAllowedHeaders(Arrays.asList(allowedHeaders));
+        }
+
+        // 노출할 헤더
+        configuration.setExposedHeaders(Arrays.asList(exposedHeaders));
+
+        // 자격증명 허용 (쿠키, Authorization 헤더 등)
+        configuration.setAllowCredentials(allowCredentials);
+
+        // preflight 요청 캐시 시간
+        configuration.setMaxAge(Duration.ofSeconds(maxAge));
+
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
-        
+
+        log.info("CORS Configuration - Allowed Origins: {}", Arrays.toString(allowedOrigins));
+        log.info("CORS Configuration - Allowed Methods: {}", Arrays.toString(allowedMethods));
+        log.info("CORS Configuration - Allow Credentials: {}", allowCredentials);
+
         return source;
     }
 }

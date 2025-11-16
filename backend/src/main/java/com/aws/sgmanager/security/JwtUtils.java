@@ -27,9 +27,15 @@ public class JwtUtils {
     
     public String generateJwtToken(Authentication authentication) {
         UserDetails userPrincipal = (UserDetails) authentication.getPrincipal();
-        
+        return generateTokenFromUsername(userPrincipal.getUsername());
+    }
+
+    /**
+     * Username으로 JWT 토큰 생성 (Refresh Token 갱신 시 사용)
+     */
+    public String generateTokenFromUsername(String username) {
         return Jwts.builder()
-                .setSubject(userPrincipal.getUsername())
+                .setSubject(username)
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + jwtExpirationMs))
                 .signWith(getSigningKey(), SignatureAlgorithm.HS256)

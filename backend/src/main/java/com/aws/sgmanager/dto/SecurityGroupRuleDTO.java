@@ -1,37 +1,44 @@
 package com.aws.sgmanager.dto;
 
 import com.aws.sgmanager.model.SecurityGroupRule;
+import com.aws.sgmanager.validation.CidrBlock;
+import com.aws.sgmanager.validation.PortRange;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.*;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * Security Group Rule DTO
+ * - 입력 검증 강화: CIDR, Port 범위, Protocol 등
+ */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class SecurityGroupRuleDTO {
-    
+
     private String ruleId;
-    
-    @NotBlank(message = "IP protocol is required")
+
+    @NotBlank(message = "IP protocol is required (tcp, udp, icmp, icmpv6, or -1 for all)")
+    @Pattern(regexp = "^(tcp|udp|icmp|icmpv6|-1|\\d{1,3})$",
+             message = "Invalid protocol. Must be tcp, udp, icmp, icmpv6, -1, or protocol number")
     private String ipProtocol;
-    
-    @Min(value = -1, message = "Port must be -1 or between 0 and 65535")
-    @Max(value = 65535, message = "Port must be -1 or between 0 and 65535")
+
+    @PortRange(min = 0, max = 65535, nullable = true,
+               message = "From port must be between 0 and 65535, or null for all protocols")
     private Integer fromPort;
-    
-    @Min(value = -1, message = "Port must be -1 or between 0 and 65535")
-    @Max(value = 65535, message = "Port must be -1 or between 0 and 65535")
+
+    @PortRange(min = 0, max = 65535, nullable = true,
+               message = "To port must be between 0 and 65535, or null for all protocols")
     private Integer toPort;
-    
-    private List<String> cidrBlocks;
+
+    @Size(max = 5, message = "Maximum 5 CIDR blocks allowed per rule")
+    private List<@CidrBlock String> cidrBlocks;
     
     private List<String> ipv6CidrBlocks;
     

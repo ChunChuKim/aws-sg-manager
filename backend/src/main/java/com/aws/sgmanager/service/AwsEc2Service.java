@@ -4,47 +4,27 @@ import com.aws.sgmanager.model.SecurityGroup;
 import com.aws.sgmanager.model.SecurityGroupRule;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
-import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.ec2.Ec2Client;
 import software.amazon.awssdk.services.ec2.model.*;
 
-import jakarta.annotation.PostConstruct;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * AWS EC2 서비스
+ * - Security Group 관리를 위한 AWS SDK 래퍼
+ * - EC2 클라이언트는 AwsConfig에서 주입받음 (IAM Role 기반)
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class AwsEc2Service {
-    
-    @Value("${aws.accessKeyId}")
-    private String accessKeyId;
-    
-    @Value("${aws.secretAccessKey}")
-    private String secretAccessKey;
-    
-    @Value("${aws.region}")
-    private String region;
-    
-    private Ec2Client ec2Client;
-    
-    @PostConstruct
-    public void initializeEc2Client() {
-        AwsBasicCredentials awsCredentials = AwsBasicCredentials.create(accessKeyId, secretAccessKey);
-        
-        this.ec2Client = Ec2Client.builder()
-                .region(Region.of(region))
-                .credentialsProvider(StaticCredentialsProvider.create(awsCredentials))
-                .build();
-    }
+
+    private final Ec2Client ec2Client;
     
     /**
      * AWS에서 모든 Security Group 조회
